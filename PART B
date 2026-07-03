@@ -1,0 +1,141 @@
+// ==========================================
+// 0. IMPORTS (Must be at the very top)
+// ==========================================
+import java.util.List;
+import java.util.ArrayList;
+
+// ==========================================
+// 1. INTERFACE
+// ==========================================
+interface Statement {
+    String generateStatement();
+}
+
+// ==========================================
+// 2. ABSTRACT BASE CLASS
+// ==========================================
+abstract class Account implements Statement {
+    protected String accountNo;
+    protected double balance;
+
+    public Account(String accountNo, double opening) {
+        this.accountNo = accountNo;
+        this.balance = opening;
+    }
+
+    public void deposit(double amount) {
+        if (amount > 0) {
+            this.balance += amount;
+        }
+    }
+
+    public abstract boolean withdraw(double amount);
+
+    public double getBalance() {
+        return this.balance;
+    }
+
+    @Override
+    public String generateStatement() {
+        return "Account Number: " + accountNo + " | Current Balance: UGX " + balance;
+    }
+}
+
+// ==========================================
+// 3. CONCRETE SUBCLASSES
+// ==========================================
+class SavingsAccount extends Account {
+    private double rate;
+
+    public SavingsAccount(String accountNo, double opening, double rate) {
+        super(accountNo, opening);
+        this.rate = rate;
+    }
+
+    @Override
+    public boolean withdraw(double amount) {
+        if (amount <= 0 || (this.balance - amount) < 0) {
+            return false;
+        }
+        this.balance -= amount;
+        return true;
+    }
+
+    public void addInterest() {
+        double interest = this.balance * (this.rate / 100.0);
+        this.balance += interest;
+    }
+}
+
+class CurrentAccount extends Account {
+    private double overdraft;
+
+    public CurrentAccount(String accountNo, double opening, double overdraft) {
+        super(accountNo, opening);
+        this.overdraft = overdraft; 
+    }
+
+    @Override
+    public boolean withdraw(double amount) {
+        if (amount <= 0 || (this.balance - amount) < -this.overdraft) {
+            return false;
+        }
+        this.balance -= amount;
+        return true;
+    }
+}
+
+// ==========================================
+// 4. AGGREGATION CLASS
+// ==========================================
+class Customer {
+    private String name;
+    private List<Account> accounts;
+
+    public Customer(String name) {
+        this.name = name;
+        this.accounts = new ArrayList<>();
+    }
+
+    public void addAccount(Account a) {
+        if (a != null) {
+            this.accounts.add(a);
+        }
+    }
+
+    public double totalWorth() {
+        double total = 0.0;
+        for (Account acc : accounts) {
+            total += acc.getBalance();
+        }
+        return total;
+    }
+}
+
+// ==========================================
+// 5. TEST DRIVER (MAIN CLASS)
+// ==========================================
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("--- Testing Account System ---");
+        
+        // Setup customer
+        Customer customer = new Customer("John Doe");
+        
+        // Create accounts
+        SavingsAccount savings = new SavingsAccount("SAV-001", 100000, 5.0);
+        CurrentAccount current = new CurrentAccount("CUR-002", 50000, 20000);
+        
+        customer.addAccount(savings);
+        customer.addAccount(current);
+        
+        // Perform transactions
+        savings.addInterest(); // 100,000 * 1.05 = 105,000
+        current.withdraw(60000); // balance becomes -10,000 (allowed via 20,000 overdraft)
+        
+        // Verify output statements
+        System.out.println(savings.generateStatement());
+        System.out.println(current.generateStatement());
+        System.out.println("Customer Total Worth: UGX " + customer.totalWorth());
+    }
+}
